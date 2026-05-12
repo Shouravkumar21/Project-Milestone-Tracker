@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airport Journey | Step Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0f172a;
+            --bg-accent: #1e293b;
+            --primary: #10b981; /* Emerald Green */
+            --pending: #64748b; /* Slate Gray */
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1200px;
+            padding: 4rem 2rem;
+            text-align: center;
+            z-index: 1;
+        }
+
+        header {
+            margin-bottom: 5rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-dim);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Steps Container */
+        .steps-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 2rem 0;
+            gap: 1.5rem;
+            /* Strict Horizontal Line */
+            flex-direction: row; 
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none; /* Firefox */
+        }
+
+        .steps-wrapper::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        /* Connecting Line */
+        .timeline-line {
+            position: absolute;
+            top: 50px;
+            left: 5%;
+            right: 5%;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.05);
+            z-index: 0;
+        }
+
+        /* Step Item */
+        .step-item {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 2;
+            animation: fadeInUp 0.6s ease-out forwards;
+            opacity: 0;
+        }
+
+        .step-item:nth-child(1) { animation-delay: 0.1s; }
+        .step-item:nth-child(2) { animation-delay: 0.2s; }
+        .step-item:nth-child(3) { animation-delay: 0.3s; }
+        .step-item:nth-child(4) { animation-delay: 0.4s; }
+
+        .node {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+            font-size: 1.25rem;
+            border: 4px solid var(--bg-deep);
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            width: 100%;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .step-item:hover .card {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .step-number-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+        }
+
+        .step-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 99px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        /* Dynamic Status Styles */
+        .status-completed .node {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+        .status-completed .status-badge {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status-pending .node {
+            background: linear-gradient(135deg, #475569 0%, #1e293b 100%);
+            color: #94a3b8;
+        }
+        .status-pending .status-badge {
+            background: rgba(148, 163, 184, 0.1);
+            color: #94a3b8;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Footer Info */
+        footer {
+            margin-top: 4rem;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        .badge-dev {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Responsive Media Queries */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            .subtitle {
+                font-size: 0.95rem;
+            }
+            .container {
+                padding: 2rem 1rem;
+            }
+            header {
+                margin-bottom: 3rem;
+            }
+            .step-item {
+                min-width: 200px;
+            }
+            .node {
+                width: 50px;
+                height: 50px;
+                font-size: 1.1rem;
+            }
+            .card {
+                padding: 1rem;
+            }
+            .step-name {
+                font-size: 1.1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            .action-btn {
+                width: 100%;
+                padding: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Project Milestone Tracker</h1>
+            <p class="subtitle">Real-time status of current project phases and completion milestones.</p>
+        </header>
+
+        <div id="steps-container" class="steps-wrapper">
+            <div class="timeline-line"></div>
+            <!-- Dynamic content loads here -->
+        </div>
+
+        <div style="margin-top: 3rem;">
+            <button id="refresh-btn" class="action-btn">Update Timeline</button>
+        </div>
+
+        <footer>
+            <span>© <span id="current-year"></span> • Project Dashboard</span>
+        </footer>
+    </div>
+
+    <script>
+        // Set dynamic year in footer
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        // Sample data provided in JSON format
+        const rawData = `[
+            { "id": 101, "name": "Quality Assurance", "step_number": 3, "status": "pending" },
+            { "id": 102, "name": "Initial Planning", "step_number": 1, "status": "completed" },
+            { "id": 103, "name": "Final Deployment", "step_number": 4, "status": "pending" },
+            { "id": 104, "name": "Core Development", "step_number": 2, "status": "completed" }
+        ]`;
+
+        // Sort and parse the JSON input
+        function processData(json) {
+            const data = JSON.parse(json);
+            return data.sort((a, b) => a.step_number - b.step_number);
+        }
+
+        // Render steps into the DOM
+        function render(containerId, data) {
+            const container = document.getElementById(containerId);
+            
+            // Keep the background line
+            const line = container.querySelector('.timeline-line');
+            container.innerHTML = '';
+            container.appendChild(line);
+
+            data.forEach((item, index) => {
+                const step = document.createElement('div');
+                step.className = `step-item status-${item.status}`;
+                step.style.animationDelay = `${index * 0.15}s`;
+
+                // Circle node
+                const node = document.createElement('div');
+                node.className = 'node';
+                node.textContent = item.step_number;
+
+                // Content card
+                const card = document.createElement('div');
+                card.className = 'card';
+
+                const label = document.createElement('div');
+                label.className = 'step-number-label';
+                label.textContent = `Phase 0${item.step_number}`;
+
+                const title = document.createElement('h3');
+                title.className = 'step-name';
+                title.textContent = item.name;
+
+                const status = document.createElement('span');
+                status.className = 'status-badge';
+                status.textContent = item.status;
+
+                card.appendChild(label);
+                card.appendChild(title);
+                card.appendChild(status);
+
+                step.appendChild(node);
+                step.appendChild(card);
+                container.appendChild(step);
+            });
+        }
+
+        // App Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            const sorted = processData(rawData);
+            render('steps-container', sorted);
+
+            // Toggle refresh for demo purposes
+            document.getElementById('refresh-btn').addEventListener('click', () => {
+                const reSorted = processData(rawData);
+                render('steps-container', reSorted);
+            });
+        });
+    </script>
+</body>
+</html>
